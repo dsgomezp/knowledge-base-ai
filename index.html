@@ -1,0 +1,68 @@
+import { useEffect, useState, useCallback } from 'react';
+import { useAuth } from './context/AuthContext.jsx';
+import api from './api.js';
+import Login from './components/Login.jsx';
+import UploadForm from './components/UploadForm.jsx';
+import DocumentList from './components/DocumentList.jsx';
+import SearchBar from './components/SearchBar.jsx';
+import AiQueryPanel from './components/AiQueryPanel.jsx';
+
+export default function App() {
+  const { user, loading, logout } = useAuth();
+  const [documents, setDocuments] = useState([]);
+  const [filters, setFilters] = useState({ q: '', tag: '' });
+
+  const loadDocuments = useCallback(async () => {
+    const params = {};
+    if (filters.q) params.q = filters.q;
+    if (filters.tag) params.tag = filters.tag;
+    const res = await api.get('/documents', { params });
+    setDocuments(res.data.documents);
+  }, [filters]);
+
+  useEffect(() => {
+    if (user) loadDocuments();
+  }, [user, loadDocuments]);
+
+  // Refresca periódicamente mientras haya documentos en proceso, para
+  // reflejar cuándo terminan de indexarse (extracción + embeddings).
+  useEffect(() => {
+    if (!user) return;
+    const hasPending = documents.some((d) => d.status === 'processing' || d.status === 'uploaded');
+    if (!hasPending) return;
+    const interval = setInterval(loadDocuments, 3000);
+    return () => clearInterval(interval);
+  }, [user, documents, loadDocuments]);
+
+  if (loading) return <div className="center">Cargando...</div>;
+  if (!user) return <Login />;
+
+  return (
+    <div className="app">
+      <header>
+        <h1>📚 Base de Conocimiento IA</h1>
+        <div className="user-info">
+          <span>
+            {user.email} ({user.role})
+          </span>
+          <button onClick={logout}>Salir</button>
+        </div>
+      </header>
+
+      <main>
+        <section>
+          <UploadForm onUploaded={loadDocuments} />
+        </section>
+
+        <section>
+          <SearchBar onSearch={setFilters} />
+          <DocumentList documents={documents} onChange={loadDocuments} />
+        </section>
+
+        <section>
+          <AiQueryPanel />
+        </section>
+      </main>
+    </div>
+  );
+}

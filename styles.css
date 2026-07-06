@@ -1,0 +1,29 @@
+import { useState } from 'react';
+
+export default function SearchBar({ onSearch }) {
+  const [q, setQ] = useState('');
+  const [tag, setTag] = useState('');
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    onSearch({ q, tag });
+  }
+
+  return (
+    <form className="search-bar" onSubmit={handleSubmit}>
+      <input
+        type="text"
+        placeholder="Buscar por nombre de archivo..."
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      <input
+        type="text"
+        placeholder="Filtrar por etiqueta..."
+        value={tag}
+        onChange={(e) => setTag(e.target.value)}
+      />
+      <button type="submit">Buscar</button>
+    </form>
+  );
+}
